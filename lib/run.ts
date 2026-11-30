@@ -209,10 +209,10 @@ export function thirdDailyPending(project: Project, doneDate: string | null, now
  *  До этого часа и пока дневной пост не опубликован поведение прежнее: утро остаётся за App Store.
  *  thirdDailyRubric — слот внутри [thirdDailyHourMsk, thirdDailyUntilHourMsk). У «Олоида» это провокация
  *  в 17:30 МСК. Магазины важнее: пока App Store или VK Play за сутки не закрыты, слот берёт их.
- *  20:00 провокацию не догоняет. Трейлер при этом не сбрасывается: его срок смотрит только на посты своей рубрики
- *  и сработает на следующем свободном запуске.
+ *  20:00 провокацию не догоняет. Рубрика-посев (alternateRubric) при этом не сбрасывается: её срок смотрит только
+ *  на посты своей рубрики. У «Олоида» посева нет: трейлер убран 2026-11-30.
  *  У «Олоида» обычный пост — не веса, а очередь LRU (rotation.lastUsed). preferRegular: календарный повод
- *  забирает слот у трейлера, магазины и провокацию не трогает.
+ *  забирает слот у рубрики-посева, магазины и провокацию не трогает.
  *  provocationDoneDate — МСК-дата уже опубликованной провокации. */
 export function pickRubric(
   project: Project,
@@ -246,7 +246,7 @@ export function pickRubric(
     return pool.length ? pickLeastRecent(pool, rotation?.lastUsed ?? {}) : weighted();
   };
   // Интервалы (dailyEveryDays, secondDailyEveryDays): несозревший слот проваливается дальше — в провокацию,
-  // трейлер или обычный пост. App Store считается по обеим рубрикам: appstore и appstore-promo.
+  // рубрику-посев или обычный пост. App Store считается по обеим рубрикам: appstore и appstore-promo.
   const dailyIds = [daily?.id, promo?.id].filter((id): id is string => !!id);
   const dailyPending = !!(
     daily &&
@@ -287,13 +287,13 @@ export function pickRubric(
   ) {
     return third;
   }
-  // Слот магазина с интервалом в несозревший день — обычный пост из ротации, не трейлер: трейлер ждёт вечера.
+  // Слот магазина с интервалом в несозревший день — обычный пост из ротации, не рубрика-посев: она ждёт вечера.
   const hour = mskHour(now);
   const secondHour = project.secondDailyHourMsk ?? OLOID_VKPLAY_SLOT_HOUR_MSK;
   const thirdHour = project.thirdDailyHourMsk ?? OLOID_PROVOCATION_SLOT_HOUR_MSK;
   if (daily && project.dailyEveryDays && !afternoon) return regular();
   if (second && project.secondDailyEveryDays && hour >= secondHour && hour < thirdHour) return regular();
-  // Календарный повод занимает один обычный пост и не сбрасывает срок трейлера.
+  // Календарный повод занимает один обычный пост и не сбрасывает срок рубрики-посева.
   if (rotation?.preferRegular) return regular();
   if (!alt) return regular();
   const days = project.alternateEveryDays;
@@ -506,7 +506,7 @@ export async function makeDraft(opts: {
     return draftStudio({ project, channel, history, now, forcedRubric, forcedTopic });
   }
 
-  // «Не повторять прошлую рубрику» — по постам этого аккаунта. Интервал трейлера — по всей истории проекта.
+  // «Не повторять прошлую рубрику» — по постам этого аккаунта. Интервал рубрики-посева — по всей истории проекта.
   // Темы и антиповтор — тоже по всем аккаунтам, чтобы два аккаунта не выдавали одно и то же
   const own = history.filter((h) => (h.channel ?? "pomazkof") === channel.id);
   const projectHistory = history.filter((h) => h.project === project.id);
@@ -610,7 +610,7 @@ export async function makeDraft(opts: {
   }
   // Опрос — только текст. Картинка к poll_attachment не клеится.
   // Карусель и ролик — только обычный пост, по теме из README, кто дольше не выходил.
-  // Трейлер, магазины и цифры сюда не попадают: у трейлера своё видео и свой срок.
+  // Рубрика-посев, магазины и цифры сюда не попадают.
   const askFromHistory = projectHistory.find((item) => item.rubric === OLOID_ASK_RUBRIC);
   const askWasPoll = lastAskWasPoll ?? (askFromHistory ? askFromHistory.poll === true : null);
   const wantPoll = provocation ? provocationWantsPoll(provocationCount) : rubric.id === OLOID_ASK_RUBRIC && askWasPoll !== true;

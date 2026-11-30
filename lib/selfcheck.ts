@@ -4,7 +4,7 @@
 
 import assert from "node:assert/strict";
 import { OLOID_DEV_NUMBER_FACTS, OLOID_DEV_NUMBERS_RUBRIC, devNumberProblem, numberTokens } from "./devFacts.js";
-import { appStoreCodeProblem, appStoreMomentProblem, appStorePriceProblem, lowercaseSentenceStarts, provocationNumberProblem, repeatedEnding, ruleCheck, steamWishlistProblem, tooSimilar } from "./generate.js";
+import { appStoreCodeProblem, appStoreMomentProblem, appStorePriceProblem, lowercaseSentenceStarts, provocationNumberProblem, repeatedEnding, ruleCheck, steamMentionProblem, tooSimilar } from "./generate.js";
 import {
   OLOID_DATE_HOOKS,
   OLOID_PROVOCATION_FORMATS,
@@ -24,7 +24,7 @@ import {
   rotationSafetyProblem,
   usedDateHookIds,
 } from "./oloidRotation.js";
-import { OLOID_APP_STORE_CODES, OLOID_APP_STORE_PROMO_FROM, OLOID_APP_STORE_PROMO_UNTIL, OLOID_APP_STORE_RETIRED_CODES, OLOID_APP_STORE_URL, OLOID_STEAM_LINK_FACT, OLOID_STEAM_URL, OLOID_STEAM_WISHLIST_FACT, OLOID_VKPLAY_URL, PROJECTS, factsFor, forbiddenFor, nextAppStoreCode, oloidRedeemUrl, redactAppStoreCodes, spentAppStoreCodes } from "./projects.js";
+import { OLOID_APP_STORE_CODES, OLOID_APP_STORE_PROMO_FROM, OLOID_APP_STORE_PROMO_UNTIL, OLOID_APP_STORE_RETIRED_CODES, OLOID_APP_STORE_URL, OLOID_STEAM_RELEASE_FACT, OLOID_STEAM_URL, mentionsPrice, OLOID_VKPLAY_URL, PROJECTS, factsFor, forbiddenFor, nextAppStoreCode, oloidRedeemUrl, redactAppStoreCodes, spentAppStoreCodes } from "./projects.js";
 import { appStorePromoOpen, makeDraft, pickPicture, pickRubric } from "./run.js";
 import type { HistoryItem } from "./store.js";
 import {
@@ -42,6 +42,7 @@ import { briefThreadsError, containerSteps, pollAttachmentField } from "./thread
 import { MANUAL_LOCK_SEC, MANUAL_RUBRIC, MANUAL_TTL_SEC, isManualKey, manualHistoryItem, manualRedisKey } from "./manual.js";
 import { THREAD_LIST_FIELDS, isRepostKey, isRepostOrReply, normalizeThread, pickLatestPost, repostRedisKey, shownPostText, textStart, threadsFromList } from "./repost.js";
 import { existsSync, readFileSync } from "node:fs";
+import { isReleaseDay, isReleaseKey, RELEASE_POSTS, RELEASE_RUBRIC, RELEASE_WEEK_FROM, RELEASE_WEEK_UNTIL, releaseDayOf, releaseHistoryItem, releaseRedisKey, releaseTextFor } from "./release.js";
 import { join } from "node:path";
 import { CHANNELS } from "./channels.js";
 import {
@@ -123,7 +124,7 @@ assert.ok(devNumberProblem("209 коммитов и ещё 12", sunday.text));
 const pool = eligibleRotationRubrics(oloid);
 assert.deepEqual(
   pool.map((rubric) => rubric.id),
-  ["backstage", "detail", "ask", "petersburg", OLOID_DEV_NUMBERS_RUBRIC, "diary", "frame", "review", "steam"],
+  ["backstage", "detail", "ask", "petersburg", OLOID_DEV_NUMBERS_RUBRIC, "diary", "frame", "review"],
 );
 assert.equal(pool.some((rubric) => rubric.id === "line"), false);
 assert.equal(oloid.rubrics.find((rubric) => rubric.id === "atmosphere")?.weight, 0);
@@ -202,7 +203,14 @@ assert.equal(pickRubric(oloid, [], new Date("2026-10-31T07:00:00.000Z"), undefin
 assert.equal(pickRubric(oloid, [], new Date("2026-10-24T12:00:00.000Z"), undefined, [], day, false, null).id, "vkplay");
 assert.equal(pickRubric(oloid, [], evening, undefined, [], day, false, null).id, "vkplay");
 assert.equal(pickRubric(oloid, [recentTrailer], evening, undefined, [recentTrailer], day, false, day).id, "backstage");
-assert.equal(pickRubric(oloid, [oldTrailer], evening, undefined, [oldTrailer], day, false, day).id, "trailer");
+// Трейлер убран 2026-11-30: старые посты trailer в истории не возвращают рубрику, слот берёт обычный пост.
+assert.equal(oloid.rubrics.some((rubric) => rubric.id === "trailer"), false);
+assert.equal(oloid.alternateRubric, undefined);
+assert.equal(oloid.rubrics.some((rubric) => rubric.media?.url.includes("teaser")), false);
+assert.equal(oloid.facts.some((fact) => /трейлер|тизер/iu.test(fact)), false);
+assert.equal(oloid.forbidden.some((line) => /трейлер/iu.test(line)), false);
+assert.equal(pickRubric(oloid, [oldTrailer], evening, undefined, [oldTrailer], day, false, day).id, "backstage");
+assert.equal(pickRubric(oloid, [oldTrailer], evening, "trailer", [oldTrailer], day, false, day).id, "backstage");
 assert.equal(
   pickRubric(oloid, [oldTrailer], new Date("2026-10-31T17:00:00.000Z"), undefined, [oldTrailer], "2026-10-31", false, "2026-10-31", {
     preferRegular: true,
@@ -217,7 +225,7 @@ assert.equal(pickRubric(oloid, [], slot1730, undefined, [], day1730, false, null
 assert.equal(pickRubric(oloid, [], slot1730, undefined, [], null, false, day1730).id, "appstore");
 assert.equal(pickRubric(oloid, [], new Date("2026-10-26T16:59:00.000Z"), undefined, [], day1730, false, day1730, undefined, null).id, "provocation");
 const freshTrailer: HistoryItem = { ...recentTrailer, at: "2026-10-26T12:00:00.000Z" };
-assert.equal(pickRubric(oloid, [], new Date("2026-10-26T17:00:00.000Z"), undefined, [], day1730, false, day1730, undefined, null).id, "trailer");
+assert.equal(pickRubric(oloid, [], new Date("2026-10-26T17:00:00.000Z"), undefined, [], day1730, false, day1730, undefined, null).id, "backstage");
 assert.equal(pickRubric(oloid, [freshTrailer], new Date("2026-10-26T17:00:00.000Z"), undefined, [freshTrailer], day1730, false, day1730, undefined, null).id, "backstage");
 assert.equal(pickRubric(oloid, [freshTrailer], slot1730, undefined, [freshTrailer], day1730, false, day1730, undefined, day1730).id, "backstage");
 assert.equal(
@@ -401,7 +409,7 @@ assert.equal(pickRubric(oloid, [], slot15, undefined, [], null, true, null).id, 
 assert.equal(pickRubric(oloid, [], slot1730next, undefined, [], null, true, null).id, "appstore-promo");
 assert.equal(pickRubric(oloid, [], slot1730next, undefined, [], "2026-10-27", true, null).id, "vkplay");
 assert.equal(pickRubric(oloid, [], slot1730next, undefined, [], "2026-10-27", true, "2026-10-27", undefined, null).id, "provocation");
-assert.equal(pickRubric(oloid, [], evening27, undefined, [], "2026-10-27", true, "2026-10-27", undefined, "2026-10-27").id, "trailer");
+assert.equal(pickRubric(oloid, [], evening27, undefined, [], "2026-10-27", true, "2026-10-27", undefined, "2026-10-27").id, "backstage");
 
 const promoRubric = oloid.rubrics.find((rubric) => rubric.id === "appstore-promo");
 assert.ok(promoRubric);
@@ -599,7 +607,6 @@ const olderRubrics = {
   "dev-numbers": recentStamp,
   frame: recentStamp,
   review: recentStamp,
-  steam: recentStamp,
 };
 assert.equal(pickRubric(oloid, [recentTrailer], evening, undefined, [recentTrailer], day, false, day, { lastUsed: olderRubrics }).id, "diary");
 const cooledDiary: HistoryItem = {
@@ -962,30 +969,32 @@ assert.equal("forceNextRef" in buroProject, false);
 assert.equal(oloid.facts.some((fact) => fact.includes("Рейтинг 18+")), true);
 assert.equal(oloid.facts.some((fact) => fact.includes("не решён")), false);
 assert.equal(oloid.facts.some((fact) => fact.includes("страница в Steam не опубликована")), false);
-assert.ok(oloid.facts.includes(OLOID_STEAM_WISHLIST_FACT));
-const steamRubric = oloid.rubrics.find((rubric) => rubric.id === "steam");
-assert.ok(steamRubric);
-assert.deepEqual(steamRubric.topics, ["добавьте в вишлист в Steam"]);
-assert.equal(steamRubric.link?.(evening), OLOID_STEAM_URL);
-assert.equal(steamRubric.weight, 1);
-const steamFacts = factsFor(oloid, evening, "steam");
-assert.ok(steamFacts.includes(OLOID_STEAM_LINK_FACT));
-assert.equal(steamFacts.some((fact) => fact.includes("199 ₽")), false);
+// Steam: игра вышла 2026-11-30. Вишлиста и рубрики steam нет, ссылку ставит только пост недели выхода.
+assert.ok(oloid.facts.includes(OLOID_STEAM_RELEASE_FACT));
+assert.equal(oloid.rubrics.some((rubric) => rubric.id === "steam"), false);
+assert.equal(OLOID_STEAM_URL, "https://store.steampowered.com/app/5575840/");
+assert.equal(oloid.facts.some((fact) => /вишлист|s\.team/iu.test(fact)), false);
+assert.equal(oloid.forbidden.some((line) => /рубрик\p{L}* steam/iu.test(line)), false);
 for (const rubricId of ["appstore", "vkplay", "provocation"] as const) {
   const facts = factsFor(oloid, evening, rubricId);
-  assert.equal(facts.some((fact) => fact.includes("s.team") || fact.includes("вишлист")), false, rubricId);
-  assert.equal(forbiddenFor(oloid, rubricId, evening).some((line) => line.includes("вышла в Steam")), true, rubricId);
+  assert.equal(facts.some((fact) => fact.includes("Steam") || fact.includes("вишлист")), false, rubricId);
 }
-const steamText = `олоид уже можно добавить в вишлист в Steam.\n\nэто не покупка, даты выхода нет.\n\n${OLOID_STEAM_URL}`;
-assert.equal(steamWishlistProblem(steamText, "steam"), null);
-assert.equal(steamReleaseProblem(steamText), null);
-assert.equal(ruleCheck(steamText, oloid, evening, steamRubric, "oloid-steam"), null);
-assert.ok(steamWishlistProblem(`вышла в Steam\n\n${OLOID_STEAM_URL}`, "steam"));
-assert.ok(steamWishlistProblem(`купить в Steam\n\n${OLOID_STEAM_URL}`, "steam"));
-assert.ok(steamWishlistProblem(`цена 199 ₽\n\n${OLOID_STEAM_URL}`, "steam"));
-assert.ok(steamWishlistProblem(steamText.replace(OLOID_STEAM_URL, "https://store.steampowered.com/app/1"), "steam"));
-assert.ok(steamWishlistProblem(`добавьте в вишлист Steam\n\n${OLOID_APP_STORE_URL}`, "appstore"));
-assert.equal(steamWishlistProblem(`уже в App Store\n\n${OLOID_APP_STORE_URL}`, "appstore"), null);
+for (const rubricId of ["backstage", "ask", "appstore", "vkplay", "provocation", "review"] as const) {
+  assert.equal(forbiddenFor(oloid, rubricId, evening).some((line) => /вишлист[^.]*можно|только вишлист/iu.test(line)), false, rubricId);
+}
+assert.equal(steamReleaseProblem("«олоид» уже в Steam."), null);
+assert.equal(steamReleaseProblem("олоид вышел в Steam, заходите"), null);
+assert.ok(steamReleaseProblem("добавьте олоид в вишлист Steam"));
+assert.ok(steamReleaseProblem("скоро в Steam"));
+assert.ok(steamReleaseProblem("олоид выйдет в Steam"));
+assert.ok(steamReleaseProblem("в Steam с 29 ноября"));
+assert.ok(steamReleaseProblem("30.11 в Steam"));
+assert.equal(steamMentionProblem("олоид уже в Steam.", "backstage"), null);
+assert.ok(steamMentionProblem(`олоид уже в Steam.\n\n${OLOID_STEAM_URL}`, "backstage"));
+assert.ok(steamMentionProblem("добавьте в вишлист Steam", "backstage"));
+assert.ok(steamMentionProblem(`добавьте в вишлист Steam\n\n${OLOID_APP_STORE_URL}`, "appstore"));
+assert.ok(steamMentionProblem("уже в Steam", "vkplay"));
+assert.equal(steamMentionProblem(`уже в App Store\n\n${OLOID_APP_STORE_URL}`, "appstore"), null);
 assert.ok(appStorePriceProblem("цена 199 ₽", "oloid", "steam"));
 
 const studioNow = new Date("2026-11-14T13:00:00.000Z");
@@ -1090,9 +1099,9 @@ assert.equal(ruleCheck(studioSampleDiary, studioProject, studioNow, studioProjec
 assert.equal(studioProblem("тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
 assert.equal(studioProblem("ИИ использовался как инструмент.", { subjectId: "oloid", factText: "Нейросети использовались как инструмент, всё дорабатывалось вручную.", link: undefined }, studioNow), null);
 assert.equal(studioProblem("хаус-плейлист затихает.", { subjectId: "tvoyak", factText: "без цифр", link: undefined }, studioNow), null);
-assert.equal(studioProblem("в Steam можно добавить в вишлист, даты нет", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
-assert.ok(studioProblem("игра вышла в Steam", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow));
-assert.equal(studioProblem("вышел в App Store, а в Steam только вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+assert.ok(studioProblem("в Steam можно добавить в вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow));
+assert.equal(studioProblem("игра вышла в Steam", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("вышел в App Store, на VK Play и в Steam", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
 for (const bad of [
   "это вайбкодинг",
   "навайбкожено вчера",
@@ -1936,6 +1945,55 @@ assert.deepEqual(
   ["0 8 * * *", "0 13 * * *", "0 18 * * *"],
 );
 assert.equal(vercel.crons.filter((item) => item.path.includes("channel=oloid")).length, 4);
+
+// ---------- Неделя выхода в Steam: /api/release, 30.11–06.12.2026, 12:00 МСК ----------
+{
+  const days = Object.keys(RELEASE_POSTS).sort();
+  assert.deepEqual(days, ["2026-11-30", "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+  assert.equal(RELEASE_WEEK_FROM, days[0]);
+  assert.equal(RELEASE_WEEK_UNTIL, days[days.length - 1]);
+  const texts = days.map((day) => releaseTextFor(day)!);
+  assert.equal(new Set(texts).size, 7);
+  const firstLines = texts.map((text) => text.split("\n")[0]);
+  assert.equal(new Set(firstLines).size, 7);
+  for (const [i, text] of texts.entries()) {
+    const day = days[i];
+    assert.ok(text.length <= 500, `${day}: ${text.length}`);
+    assert.ok(text.endsWith(`\n\n${OLOID_STEAM_URL}`), day);
+    assert.equal(text.split("https://").length - 1, 1, day);
+    assert.ok(/steam/iu.test(text.replace(OLOID_STEAM_URL, "")), day);
+    assert.equal(steamReleaseProblem(text), null, day);
+    assert.equal(mentionsPrice(text), false, day);
+    assert.equal(/вишлист|wishlist|желаем|скоро|трейлер|тизер|скидк|\d+\s*\+|награ|отзыв\p{L}* (?:игроков|пишут)/iu.test(text), false, day);
+    assert.ok((text.match(/\p{Extended_Pictographic}/gu) ?? []).length <= 2, day);
+  }
+  assert.equal(releaseTextFor("2026-11-29"), null);
+  assert.equal(releaseTextFor("2026-12-07"), null);
+  assert.equal(isReleaseDay("2026-12-06"), true);
+  assert.equal(isReleaseDay("bad"), false);
+  // 09:00 UTC = 12:00 МСК того же дня; 21:30 UTC 05.12 — уже 06.12 по Москве; 21:00 UTC 06.12 — 07.12, поста нет.
+  assert.equal(releaseDayOf(new Date("2026-11-30T09:00:00Z")), "2026-11-30");
+  assert.equal(releaseDayOf(new Date("2026-12-05T21:30:00Z")), "2026-12-06");
+  assert.equal(releaseTextFor(releaseDayOf(new Date("2026-12-06T21:00:00Z"))), null);
+  assert.equal(releaseRedisKey("2026-12-01"), "threads:release:oloid:2026-12-01");
+  assert.equal(isReleaseKey("threads:release:oloid:2026-12-01"), true);
+  assert.equal(isReleaseKey("threads:manual:oloid:2026-12-01"), false);
+  assert.throws(() => releaseRedisKey("2026-12-1"));
+  const item = releaseHistoryItem({ projectId: "oloid", text: texts[0], postId: "1", at: "2026-11-30T09:00:00.000Z" });
+  assert.equal(item.rubric, RELEASE_RUBRIC);
+  assert.equal(item.channel, "oloid");
+  assert.equal(isOloidRotationRubric(RELEASE_RUBRIC), false);
+  const vercel = JSON.parse(readFileSync(new URL("../vercel.json", import.meta.url), "utf8")) as { crons: { path: string; schedule: string }[]; functions: Record<string, unknown> };
+  assert.deepEqual(vercel.crons.filter((cron) => cron.path.startsWith("/api/release")), [{ path: "/api/release", schedule: "0 9 * * *" }]);
+  assert.ok(vercel.functions["api/release.ts"]);
+  const releaseSrc = readFileSync(new URL("../api/release.ts", import.meta.url), "utf8");
+  assert.ok(releaseSrc.includes("Bearer ${secret}"));
+  assert.ok(releaseSrc.includes("channel.paused"));
+  assert.ok(releaseSrc.includes("claimReleaseKey"));
+  assert.ok(releaseSrc.includes("pushHistory"));
+  assert.equal(releaseSrc.includes("draftOnly"), true); // только в комментарии: пост недели выхода draftOnly не смотрит
+  assert.equal(/if\s*\(\s*channel\.draftOnly/.test(releaseSrc), false);
+}
 
 console.log("selfcheck ok");
 console.log("--- sample backstage (not model) ---\n" + backstageText);

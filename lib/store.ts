@@ -4,6 +4,7 @@ import type { Channel } from "./channels.js";
 import { claimDecision, DRAFT_ID_RE, DRAFT_LOCK_SEC, DRAFT_TTL_SEC, EDIT_PENDING_TTL_SEC, type ClaimResult, type DraftGate, type PendingDraftEdit, type PublishDraft } from "./drafts.js";
 import { isManualKey, MANUAL_LOCK_SEC, MANUAL_TTL_SEC } from "./manual.js";
 import { isRepostKey } from "./repost.js";
+import { isReleaseKey, RELEASE_LOCK_SEC, RELEASE_TTL_SEC } from "./release.js";
 
 // Redis из Vercel Marketplace (Redis или Upstash) — оба отдают REDIS_URL.
 // Подключение ленивое: без Redis функция не падает при загрузке, а внятно сообщает об ошибке.
@@ -610,5 +611,33 @@ export async function setManualKey(key: string, postId: string): Promise<void> {
 
 export async function deleteManualKey(key: string): Promise<void> {
   assertManualKey(key);
+  await (await db()).del(key);
+}
+
+// Пост недели выхода в Steam /api/release. Ключ threads:release:oloid:<день МСК> ставится до запроса в Threads
+// на время запроса и снимается, если публикация не удалась. Успешный id живёт RELEASE_TTL_SEC.
+function assertReleaseKey(key: string) {
+  if (!isReleaseKey(key)) throw new Error("плохой ключ поста о выходе");
+}
+
+export async function getReleaseKey(key: string): Promise<string | null> {
+  assertReleaseKey(key);
+  return (await db()).get(key);
+}
+
+/** true — этот вызов первый за день. false — пост дня уже вышел или публикация ещё идёт. */
+export async function claimReleaseKey(key: string): Promise<boolean> {
+  assertReleaseKey(key);
+  const res = await (await db()).set(key, "", { NX: true, EX: RELEASE_LOCK_SEC });
+  return res === "OK";
+}
+
+export async function setReleaseKey(key: string, postId: string): Promise<void> {
+  assertReleaseKey(key);
+  await (await db()).set(key, postId, { EX: RELEASE_TTL_SEC });
+}
+
+export async function deleteReleaseKey(key: string): Promise<void> {
+  assertReleaseKey(key);
   await (await db()).del(key);
 }
