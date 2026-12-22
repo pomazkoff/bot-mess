@@ -25,6 +25,7 @@ export const CHANNELS: Channel[] = [
     name: "@pomazkof",
     tokenEnv: "THREADS_ACCESS_TOKEN",
     projects: ["studio"],
+    paused: true,
     draftOnly: true,
     voiceNote: "Личный аккаунт Ильи. Пиши от первого лица («я делаю», «мы в Mazkof Games»), не от лица одной игры.",
   },
