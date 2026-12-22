@@ -28,7 +28,7 @@ import {
   type SlotTone,
 } from "./oloidRotation.js";
 import { BURO_DETECTIVE_LOOKBACK, BURO_DETECTIVE_REFS, factsFor, mskCalendarDay, nextAppStoreCode, OLOID_APP_STORE_CODES, OLOID_APP_STORE_PROMO_FROM, OLOID_APP_STORE_PROMO_RUBRIC, OLOID_APP_STORE_PROMO_UNTIL, OLOID_APP_STORE_RUBRIC, OLOID_PROVOCATION_RUBRIC, OLOID_PROVOCATION_SLOT_HOUR_MSK, OLOID_PROVOCATION_SLOT_UNTIL_HOUR_MSK, OLOID_VKPLAY_RUBRIC, OLOID_VKPLAY_SKIP_REASON, OLOID_VKPLAY_SLOT_HOUR_MSK, PROJECTS, pickWeighted, spentAppStoreCodes, vkPlayUrlBlocked, type DetectiveRef, type Media, type Picture, type Project, type Rubric } from "./projects.js";
-import { pickStudioSlot, studioProblem, studioRubric } from "./studio.js";
+import { pickStudioSlot, studioProblem, studioRubric, studioVoiceProblem } from "./studio.js";
 import type { HistoryItem } from "./store.js";
 import type { Channel } from "./channels.js";
 import { pickRegularShown } from "./variety.js";
@@ -410,6 +410,7 @@ async function draftStudio(opts: {
     const candidate = drafted.text;
     const hard =
       studioProblem(candidate, slot, now) ??
+      studioVoiceProblem(candidate) ??
       ruleCheck(candidate, project, now, rubric, `${channel.id}-${rubric.id}`, undefined, false, undefined, slot.link);
     const soft = hard ? null : tooSimilar(candidate, history);
     let problem = hard ?? soft;

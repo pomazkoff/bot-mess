@@ -265,10 +265,10 @@ export const STUDIO_PROJECT: Project = {
     "Инфраструктура, хостинг, IP, адреса vercel, ключи, репозитории, админки, реквизиты, ИНН, платёжные кабинеты и любые промокоды.",
     "Спойлеры «Олоида»: природа артефакта, ритуал, разгадки убийств, скелет, тайная комната. «Олоид» не называть хоррором.",
     "Не писать, что «Олоид» вышел в Steam или Android, и не ставить этим площадкам дату. Вишлист Steam можно назвать: это не релиз и не покупка. Ссылку на Steam в посте студии не ставь.",
-    "«Пупуня»: не писать, что существо просит что-то купить, и не называть игру хоррором. Покупки только косметические и по желанию.",
     "«Тишина»: тайна «той ночи», содержание писем, следующие главы, их цены и даты, Android и iPad. Событие «Первые письма» — только пока оно ещё идёт.",
     "«Коммуналка»: концовки, пасхалка с дальней дверью, тёмная комната, хостинг и IP.",
     "Sic Mundus: любые ссылки, скриншоты, цены, монетизация и сроки релиза. Неутверждённые идеи не писать: общий туман, легенды, тема дня, слои времени.",
+    "«Пупуня»: не писать, что существо просит что-то купить, и не называть игру хоррором. Покупки только косметические и по желанию.",
     "Жеглов, Штирлиц и Пуаро не упоминать.",
     "Сериал «Это же ты!» не упоминать: статус публикации не подтверждён.",
     "Выдуманные отзывы, выручка, данные игроков и проблемы оплаты.",
@@ -452,12 +452,6 @@ function numberTokens(text: string): string[] {
   return text.match(/\d+/g) ?? [];
 }
 
-/** Голос блога — обычный регистр. Абзац или предложение с маленькой русской буквы — старый строчный стиль. */
-function lowercaseStart(text: string): boolean {
-  const plain = text.replace(/https?:\/\/\S+/g, "");
-  return /(?:^|\n)[«"„“]*[а-яё]/u.test(plain) || /(?<=\p{L}{3}[»"“]?[.!?…])[ \t]+[«"„“]*[а-яё]/u.test(plain);
-}
-
 /** Черновик студии: вайбкодинг, утечки, спойлеры, чужие числа и ссылка не из слота. */
 export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" | "factText" | "link">, now: Date): string | null {
   if (VIBE.test(text)) return "вайбкодинг, ИИ-агент, инструмент или «лей» — убери";
@@ -476,7 +470,6 @@ export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" |
   if (slot.subjectId === "pupunya" && /(?<![\p{L}])(?:просит|клянчит|выпрашивает)(?![\p{L}])[^.!?\n]*(?:купи|покуп)/iu.test(text) && !/не\s+(?:просит|клянчит|выпрашивает)/iu.test(text)) {
     return "Пупуня не просит ничего купить";
   }
-  if (lowercaseStart(text)) return "предложения и абзацы начинай с заглавной буквы";
   const steamRelease = steamReleaseProblem(text);
   if (steamRelease) return steamRelease;
   const allowed = new Set(numberTokens(slot.factText));
@@ -492,6 +485,13 @@ export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" |
     return "в этом посте ссылки нет";
   }
   return null;
+}
+
+/** Голос блога — обычный регистр. Абзац или предложение с маленькой русской буквы — старый строчный стиль. */
+export function studioVoiceProblem(text: string): string | null {
+  const plain = text.replace(/https?:\/\/\S+/g, "");
+  const lower = /(?:^|\n)[«"„“]*[а-яё]/u.test(plain) || /(?<=\p{L}{3}[»"“]?[.!?…])[ \t]+[«"„“]*[а-яё]/u.test(plain);
+  return lower ? "предложения и абзацы начинай с заглавной буквы" : null;
 }
 
 export function studioRubric(id: string): Rubric | undefined {

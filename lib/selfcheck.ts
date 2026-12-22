@@ -70,7 +70,7 @@ import {
   type TgButton,
 } from "./drafts.js";
 import { createMemoryDraftStore, handleDraftCallback, handleDraftMessage, publishStoredDraft, type DraftStore } from "./draftReview.js";
-import { pickStudioSlot, studioFactIds, studioProblem } from "./studio.js";
+import { pickStudioSlot, studioFactIds, studioProblem, studioVoiceProblem } from "./studio.js";
 import {
   EDITORIAL_SKIP_REASON,
   OLOID_DIARY_ENTRIES,
@@ -1065,6 +1065,21 @@ for (const file of ["tishina/01_pochta.jpg", "tishina/08_kozlyonok.jpg", "kommun
   assert.equal(existsSync(join("public/media", file)), true, file);
 }
 
+// Новый голос блога: обычный регистр. Строчное начало абзаца или предложения — брак.
+assert.ok(studioVoiceProblem("мини-игры я делал не кнопкой."));
+assert.ok(studioVoiceProblem("Стол едет рывками. клик убрали."));
+assert.ok(studioVoiceProblem("Стол едет рывками.\n\nклик убрали."));
+assert.equal(studioVoiceProblem("Жду одобрения... и пью чай на iPhone. «Пока» — тоже ответ."), null);
+// «Пупуня»: в очереди блога, без якоря на странице студии, ссылка — App Store.
+const pupunyaSlot = pickStudioSlot({ history: [], now: studioNow, forcedRubric: "news", forcedTopic: "pupunya" });
+assert.equal(pupunyaSlot.subjectId, "pupunya");
+assert.equal(pupunyaSlot.link, "https://apps.apple.com/app/id6841636498");
+assert.ok(studioProblem("Пупуня выпрашивает у вас покупки.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow));
+assert.equal(studioProblem("Пупуня не просит ничего покупать.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioVoiceProblem(studioSampleHow), null);
+assert.equal(studioVoiceProblem(studioSampleDiary), null);
+assert.equal(studioVoiceProblem(studioSampleNews), null);
+
 const studioProject = PROJECTS.find((project) => project.id === "studio");
 assert.ok(studioProject);
 const studioHow = studioProject.rubrics.find((rubric) => rubric.id === "how");
@@ -1087,24 +1102,12 @@ assert.equal(studioProblem(studioSampleDiary, studioSecond, studioNow), null);
 assert.equal(studioProblem(studioSampleNews, studioThird, studioNow), null);
 assert.equal(ruleCheck(studioSampleHow, studioProject, studioNow, studioHow, "pomazkof-how", undefined, false, undefined, studioSlot.link), null);
 assert.equal(ruleCheck(studioSampleDiary, studioProject, studioNow, studioProject.rubrics.find((rubric) => rubric.id === "diary"), "pomazkof-diary"), null);
-assert.equal(studioProblem("Тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
+assert.equal(studioProblem("тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
 assert.equal(studioProblem("ИИ использовался как инструмент.", { subjectId: "oloid", factText: "Нейросети использовались как инструмент, всё дорабатывалось вручную.", link: undefined }, studioNow), null);
-assert.equal(studioProblem("Хаус-плейлист затихает.", { subjectId: "tvoyak", factText: "без цифр", link: undefined }, studioNow), null);
-assert.equal(studioProblem("В Steam можно добавить в вишлист, даты нет", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("хаус-плейлист затихает.", { subjectId: "tvoyak", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("в Steam можно добавить в вишлист, даты нет", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
 assert.ok(studioProblem("игра вышла в Steam", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow));
-assert.equal(studioProblem("Вышел в App Store, а в Steam только вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
-// Новый голос блога: обычный регистр. Строчное начало абзаца или предложения — брак.
-const plainSlot = { subjectId: "tvoyak", factText: "без цифр", link: undefined };
-assert.ok(studioProblem("мини-игры я делал не кнопкой.", plainSlot, studioNow));
-assert.ok(studioProblem("Стол едет рывками. клик убрали.", plainSlot, studioNow));
-assert.ok(studioProblem("Стол едет рывками.\n\nклик убрали.", plainSlot, studioNow));
-assert.equal(studioProblem("Жду одобрения... и пью чай на iPhone. «Пока» — тоже ответ.", plainSlot, studioNow), null);
-// «Пупуня»: в очереди блога, без якоря на странице студии, ссылка — App Store.
-const pupunyaSlot = pickStudioSlot({ history: [], now: studioNow, forcedRubric: "news", forcedTopic: "pupunya" });
-assert.equal(pupunyaSlot.subjectId, "pupunya");
-assert.equal(pupunyaSlot.link, "https://apps.apple.com/app/id6841636498");
-assert.ok(studioProblem("Пупуня выпрашивает у вас покупки.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow));
-assert.equal(studioProblem("Пупуня не просит ничего покупать.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("вышел в App Store, а в Steam только вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
 for (const bad of [
   "это вайбкодинг",
   "навайбкожено вчера",
@@ -1126,8 +1129,8 @@ for (const bad of [
 ]) {
   assert.ok(studioProblem(bad, { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), bad);
 }
-assert.equal(studioProblem("Событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-14T10:00:00+03:00")), null);
-assert.ok(studioProblem("Событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-22T00:00:00+03:00")));
+assert.equal(studioProblem("событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-14T10:00:00+03:00")), null);
+assert.ok(studioProblem("событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-22T00:00:00+03:00")));
 const draftIdx = cronSrc.indexOf("if (channel.draftOnly)");
 const draftEnd = cronSrc.indexOf("if (promoCode && !appStorePromoOpen", draftIdx);
 assert.ok(draftIdx > dryIdx && draftIdx < publishIdx && draftEnd > draftIdx);
