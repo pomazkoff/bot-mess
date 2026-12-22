@@ -946,7 +946,7 @@ assert.equal(mayRepublishWithoutMedia("ask", { type: "CAROUSEL", droppable: true
 const pomazkof = CHANNELS.find((item) => item.id === "pomazkof");
 const oloidAccount = CHANNELS.find((item) => item.id === "oloid");
 assert.equal(pomazkof?.draftOnly, true);
-assert.equal(pomazkof?.paused, true);
+assert.equal(pomazkof?.paused, undefined);
 assert.deepEqual(pomazkof?.projects, ["studio"]);
 assert.equal(pomazkof?.tokenEnv, "THREADS_ACCESS_TOKEN");
 assert.deepEqual(oloidAccount?.projects, ["oloid"]);
