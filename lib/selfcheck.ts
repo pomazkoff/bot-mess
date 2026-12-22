@@ -70,7 +70,7 @@ import {
   type TgButton,
 } from "./drafts.js";
 import { createMemoryDraftStore, handleDraftCallback, handleDraftMessage, publishStoredDraft, type DraftStore } from "./draftReview.js";
-import { pickStudioSlot, studioFactIds, studioProblem, studioVoiceProblem } from "./studio.js";
+import { pickStudioSlot, studioFactIds, studioLinkFor, studioProblem, studioVoiceProblem, STUDIO_MAX_TEXT } from "./studio.js";
 import {
   EDITORIAL_SKIP_REASON,
   OLOID_DIARY_ENTRIES,
@@ -993,7 +993,7 @@ const studioSlot = pickStudioSlot({ history: [], now: studioNow });
 assert.equal(studioSlot.rubricId, "how");
 assert.equal(studioSlot.subjectId, "oloid");
 assert.equal(studioSlot.factId, "oloid-hand");
-assert.equal(studioSlot.link, "https://mazkof.games/#oloid");
+assert.equal(studioSlot.link, undefined);
 assert.ok(studioSlot.media?.url.endsWith("/media/oloid/03_egor_tashchit_stol.jpg"));
 const studioHistory: HistoryItem[] = [
   {
@@ -1077,21 +1077,28 @@ assert.equal(pupunyaSlot.link, "https://apps.apple.com/app/id6841636498");
 assert.ok(studioProblem("Пупуня выпрашивает у вас покупки.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow));
 assert.equal(studioProblem("Пупуня не просит ничего покупать.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow), null);
 
+// Ссылка только в новости и в приглашении предложить идею. Длинный текст — брак.
+assert.equal(studioLinkFor("oloid", "how", "oloid-hand", 0), undefined);
+assert.equal(studioLinkFor("oloid", "news", "oloid-price", 0), "https://mazkof.games/#oloid");
+assert.equal(studioLinkFor("oloid", "news", "oloid-price", 1), "https://apps.apple.com/ru/app/id6817809325");
+assert.equal(studioLinkFor("site", "ask", "site-idea", 1), "https://mazkof.games/");
+assert.equal(studioLinkFor("sic-mundus", "diary", "sic-maps", 0), undefined);
+assert.equal(studioVoiceProblem("А".repeat(STUDIO_MAX_TEXT)), null);
+assert.ok(studioVoiceProblem("А".repeat(STUDIO_MAX_TEXT + 1)));
+
 const studioProject = PROJECTS.find((project) => project.id === "studio");
 assert.ok(studioProject);
 const studioHow = studioProject.rubrics.find((rubric) => rubric.id === "how");
 assert.ok(studioHow);
-const studioSampleHow = `Я мог сделать в «Олоиде» мини-игры на один клик и жить спокойно. Вместо этого там надо двигать рукой.
+const studioSampleHow = `Чтобы сделать игру, мы ходили на экскурсии по петербургским коммуналкам.
 
-Стол, например, не переезжает по щелчку: его тащат рывками. Мебель и в игре не горит желанием сотрудничать.
+Всё ради «Олоида». Люблю, когда работа выгоняет из-за компьютера)`;
+const studioSampleDiary = `Хотели выпустить «Тишину» 11.11.2026, а выпустили 13.11.2026.
 
-https://mazkof.games/#oloid`;
-const studioSampleDiary = `Я хотел выпустить «Тишину» 11.11.2026. Красивая дата, всё продумано.
+Выпустили сразу, как пришло одобрение)`;
+const studioSampleNews = `«Твояк» — это квиз, где вопросы на большом экране, а отвечают все со своих телефонов.
 
-Вышла она 13.11.2026, сразу после одобрения. Оказалось, у моего календаря и у App Store разные взгляды на красоту.`;
-const studioSampleNews = `«Твояк» — это когда вопросы висят на большом экране, компания дружно уткнулась в телефоны, и это впервые никого не обижает.
-
-Подключаются по коду, близкий ответ засчитает ИИ. Игроки играют бесплатно, так что отговорка «я на мели» не работает.
+Подключаетесь по коду, игрокам бесплатно. Мне нравится, что за столом играют сразу все.
 
 https://mazkof.games/#tvoyak`;
 assert.equal(studioProblem(studioSampleHow, studioSlot, studioNow), null);
