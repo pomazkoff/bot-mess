@@ -28,7 +28,7 @@ import {
   type SlotTone,
 } from "./oloidRotation.js";
 import { BURO_DETECTIVE_LOOKBACK, BURO_DETECTIVE_REFS, factsFor, mskCalendarDay, nextAppStoreCode, OLOID_APP_STORE_CODES, OLOID_APP_STORE_PROMO_FROM, OLOID_APP_STORE_PROMO_RUBRIC, OLOID_APP_STORE_PROMO_UNTIL, OLOID_APP_STORE_RUBRIC, OLOID_PROVOCATION_RUBRIC, OLOID_PROVOCATION_SLOT_HOUR_MSK, OLOID_PROVOCATION_SLOT_UNTIL_HOUR_MSK, OLOID_VKPLAY_RUBRIC, OLOID_VKPLAY_SKIP_REASON, OLOID_VKPLAY_SLOT_HOUR_MSK, PROJECTS, pickWeighted, spentAppStoreCodes, vkPlayUrlBlocked, type DetectiveRef, type Media, type Picture, type Project, type Rubric } from "./projects.js";
-import { pickStudioSlot, studioDetectiveHistory, studioProblem, studioRubric } from "./studio.js";
+import { pickStudioSlot, studioProblem, studioRubric } from "./studio.js";
 import type { HistoryItem } from "./store.js";
 import type { Channel } from "./channels.js";
 import { pickRegularShown } from "./variety.js";
@@ -386,7 +386,6 @@ async function draftStudio(opts: {
   const { project, channel, history, now, forcedRubric, forcedTopic } = opts;
   const slot = pickStudioSlot({ history, now, forcedRubric, forcedTopic });
   const rubric = studioRubric(slot.rubricId) ?? project.rubrics[0];
-  const detective = slot.needsDetective ? pickDetectiveRef(studioDetectiveHistory(history)) : undefined;
   const topicTag = pickTopicTag(project, rubric, history);
   const base = {
     project,
@@ -402,7 +401,7 @@ async function draftStudio(opts: {
   let feedback: string | undefined;
   const rejected: string[] = [];
   for (let i = 0; i < MAX_ATTEMPTS; i++) {
-    const drafted = await draftPost(project, rubric, history, now, feedback, slot.topic, channel.voiceNote, `${channel.id}-${rubric.id}`, slot.pictureNote, detective?.hint, undefined, {
+    const drafted = await draftPost(project, rubric, history, now, feedback, slot.topic, channel.voiceNote, `${channel.id}-${rubric.id}`, slot.pictureNote, undefined, undefined, {
       studioFacts: slot.facts,
       studioSteer: slot.steer,
       studioLink: slot.link,
@@ -411,11 +410,10 @@ async function draftStudio(opts: {
     const candidate = drafted.text;
     const hard =
       studioProblem(candidate, slot, now) ??
-      ruleCheck(candidate, project, now, rubric, `${channel.id}-${rubric.id}`, undefined, false, undefined, slot.link) ??
-      (detective ? detectiveRefProblem(candidate, studioDetectiveHistory(history), detective) : null);
+      ruleCheck(candidate, project, now, rubric, `${channel.id}-${rubric.id}`, undefined, false, undefined, slot.link);
     const soft = hard ? null : tooSimilar(candidate, history);
     let problem = hard ?? soft;
-    if (!problem) problem = await factCheck(candidate, project, slot.pictureNote, now, { rubricId: rubric.id, studioFacts: slot.facts, detectiveNote: slot.needsDetective });
+    if (!problem) problem = await factCheck(candidate, project, slot.pictureNote, now, { rubricId: rubric.id, studioFacts: slot.facts });
     if (problem) {
       feedback = problem;
       rejected.push(`#${i + 1} ❌ ${problem}\n${candidate}`);

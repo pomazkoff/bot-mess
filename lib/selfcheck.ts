@@ -1069,17 +1069,17 @@ const studioProject = PROJECTS.find((project) => project.id === "studio");
 assert.ok(studioProject);
 const studioHow = studioProject.rubrics.find((rubric) => rubric.id === "how");
 assert.ok(studioHow);
-const studioSampleHow = `мини-игры в «Олоиде» я делал не кнопкой.
+const studioSampleHow = `Я мог сделать в «Олоиде» мини-игры на один клик и жить спокойно. Вместо этого там надо двигать рукой.
 
-стол едет рывками, если тянуть его рукой. клик убрали.
+Стол, например, не переезжает по щелчку: его тащат рывками. Мебель и в игре не горит желанием сотрудничать.
 
 https://mazkof.games/#oloid`;
-const studioSampleDiary = `«Тишину» я хотел выпустить 11.11.2026.
+const studioSampleDiary = `Я хотел выпустить «Тишину» 11.11.2026. Красивая дата, всё продумано.
 
-одобрение пришло — и 13.11.2026 она уже была в магазине.`;
-const studioSampleNews = `«Твояк» я включаю на большом экране.
+Вышла она 13.11.2026, сразу после одобрения. Оказалось, у моего календаря и у App Store разные взгляды на красоту.`;
+const studioSampleNews = `«Твояк» — это когда вопросы висят на большом экране, компания дружно уткнулась в телефоны, и это впервые никого не обижает.
 
-игроки отвечают с телефонов по коду. близкий ответ засчитает ии. сами они играют бесплатно.
+Подключаются по коду, близкий ответ засчитает ИИ. Игроки играют бесплатно, так что отговорка «я на мели» не работает.
 
 https://mazkof.games/#tvoyak`;
 assert.equal(studioProblem(studioSampleHow, studioSlot, studioNow), null);
@@ -1087,12 +1087,24 @@ assert.equal(studioProblem(studioSampleDiary, studioSecond, studioNow), null);
 assert.equal(studioProblem(studioSampleNews, studioThird, studioNow), null);
 assert.equal(ruleCheck(studioSampleHow, studioProject, studioNow, studioHow, "pomazkof-how", undefined, false, undefined, studioSlot.link), null);
 assert.equal(ruleCheck(studioSampleDiary, studioProject, studioNow, studioProject.rubrics.find((rubric) => rubric.id === "diary"), "pomazkof-diary"), null);
-assert.equal(studioProblem("тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
+assert.equal(studioProblem("Тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
 assert.equal(studioProblem("ИИ использовался как инструмент.", { subjectId: "oloid", factText: "Нейросети использовались как инструмент, всё дорабатывалось вручную.", link: undefined }, studioNow), null);
-assert.equal(studioProblem("хаус-плейлист затихает.", { subjectId: "tvoyak", factText: "без цифр", link: undefined }, studioNow), null);
-assert.equal(studioProblem("в Steam можно добавить в вишлист, даты нет", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("Хаус-плейлист затихает.", { subjectId: "tvoyak", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("В Steam можно добавить в вишлист, даты нет", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
 assert.ok(studioProblem("игра вышла в Steam", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow));
-assert.equal(studioProblem("вышел в App Store, а в Steam только вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+assert.equal(studioProblem("Вышел в App Store, а в Steam только вишлист", { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), null);
+// Новый голос блога: обычный регистр. Строчное начало абзаца или предложения — брак.
+const plainSlot = { subjectId: "tvoyak", factText: "без цифр", link: undefined };
+assert.ok(studioProblem("мини-игры я делал не кнопкой.", plainSlot, studioNow));
+assert.ok(studioProblem("Стол едет рывками. клик убрали.", plainSlot, studioNow));
+assert.ok(studioProblem("Стол едет рывками.\n\nклик убрали.", plainSlot, studioNow));
+assert.equal(studioProblem("Жду одобрения... и пью чай на iPhone. «Пока» — тоже ответ.", plainSlot, studioNow), null);
+// «Пупуня»: в очереди блога, без якоря на странице студии, ссылка — App Store.
+const pupunyaSlot = pickStudioSlot({ history: [], now: studioNow, forcedRubric: "news", forcedTopic: "pupunya" });
+assert.equal(pupunyaSlot.subjectId, "pupunya");
+assert.equal(pupunyaSlot.link, "https://apps.apple.com/app/id6841636498");
+assert.ok(studioProblem("Пупуня выпрашивает у вас покупки.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow));
+assert.equal(studioProblem("Пупуня не просит ничего покупать.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow), null);
 for (const bad of [
   "это вайбкодинг",
   "навайбкожено вчера",
@@ -1114,8 +1126,8 @@ for (const bad of [
 ]) {
   assert.ok(studioProblem(bad, { subjectId: "oloid", factText: "без цифр", link: undefined }, studioNow), bad);
 }
-assert.equal(studioProblem("событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-14T10:00:00+03:00")), null);
-assert.ok(studioProblem("событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-22T00:00:00+03:00")));
+assert.equal(studioProblem("Событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-14T10:00:00+03:00")), null);
+assert.ok(studioProblem("Событие первые письма ещё идёт", { subjectId: "tishina", factText: "без цифр", link: undefined }, new Date("2026-11-22T00:00:00+03:00")));
 const draftIdx = cronSrc.indexOf("if (channel.draftOnly)");
 const draftEnd = cronSrc.indexOf("if (promoCode && !appStorePromoOpen", draftIdx);
 assert.ok(draftIdx > dryIdx && draftIdx < publishIdx && draftEnd > draftIdx);

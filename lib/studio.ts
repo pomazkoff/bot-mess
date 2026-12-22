@@ -179,6 +179,20 @@ const SUBJECTS: readonly StudioSubject[] = [
     ],
   },
   {
+    id: "pupunya",
+    name: "Пупуня",
+    storeUrl: "https://apps.apple.com/app/id6841636498",
+    rubrics: ["how", "diary", "news", "ask", "thoughts"],
+    images: [],
+    facts: [
+      { id: "pupunya-purr", label: "мурчащий язык", rubrics: ["how", "diary"], text: "«Пупуня — Сюжетный тамагочи»: абстрактное милое существо, которое мурчит на своём языке." },
+      { id: "pupunya-story", label: "история дружбы", rubrics: ["how", "diary", "thoughts"], text: "Сюжет «Пупуни» — простая история дружбы. Мистика допускается, хоррора нет." },
+      { id: "pupunya-out", label: "выход", rubrics: ["news"], text: "Сюжетный тамагочи «Пупуня» вышел 22.12.2026 в App Store для iPhone, в том числе складных." },
+      { id: "pupunya-free", label: "бесплатно и миры", rubrics: ["news"], text: "«Пупуня» бесплатная. Покупки по желанию и только косметические: миры «В снежном шаре», «Шалаш из подушек» и «Звёздные наряды». Само существо никогда не просит что-то купить." },
+      { id: "pupunya-ask", label: "вопрос про язык", rubrics: ["ask"], text: "Можно спросить, как человек перевёл бы мурчание существа, которое говорит только на своём языке." },
+    ],
+  },
+  {
     id: "sic-mundus",
     name: "Sic Mundus",
     rubrics: ["diary"],
@@ -223,7 +237,6 @@ export type StudioSlot = {
   facts: string[];
   steer: string;
   link?: string;
-  needsDetective: boolean;
   media?: Media;
   pictureNote?: string;
 };
@@ -236,10 +249,14 @@ export const STUDIO_PROJECT: Project = {
   topicTags: ["Инди-игры", "Геймдев", "Разработка игр"],
   voice: [
     "Пишешь от первого лица Ильи. Можно «я делаю» и «мы в Mazkof Games». Это личный блог студии, не рекламный отдел одной игры.",
-    "Весь пост строчными, как в Threads. Заглавные только у имён собственных.",
-    "Короткие абзацы: одна-две связанные фразы на строке, не больше трёх. Между абзацами пустая строка. Не разбивай каждую фразу отдельной строкой. Если ссылка есть, она отдельной строкой после пустой.",
+    "Интонация: ирония и сухой юмор. Шутишь в первую очередь над собой и над жизнью маленькой инди-студии (сроки, баги, ревью Apple, крошечная команда). Без клоунады, мемов и насмешки над читателем.",
+    "Обычный русский текст: заглавные в начале предложений, нормальная пунктуация. Старые посты блога были строчными и рублеными — так больше не пиши.",
+    "Пиши живыми разговорными предложениями разной длины, связанными между собой. Не телеграфный стиль и не протокол из обрубков.",
+    "Каждый пост — маленькая история или наблюдение: зацепка в первой фразе, конкретная деталь из факта и в конце поворот, смешной или тёплый.",
+    "Ирония живёт в твоём отношении к факту, а не в новых событиях. Не выдумывай бессонные ночи, баги, дедлайны, отказы Apple и чужие реплики, которых нет в факте.",
+    "Два-три коротких абзаца по одной-три фразы, между ними пустая строка. Если ссылка есть, она отдельной строкой после пустой.",
     "Один пост — один проект и один факт. Не перечисляй все игры студии и не добавляй цифр.",
-    "Без капса, без хештегов, не больше одного эмодзи. Без «успей», «только сегодня» и канцелярита.",
+    "Без капса, без хештегов, эмодзи редко и не больше одного. Без канцелярита и рекламных оборотов: «успей», «только сегодня», «встречайте», «погрузитесь».",
     "Нельзя вайбкодинг, «навайбкожено», слово «вайб», рассказы что нейросеть или ИИ-агент пишет код, названия инструментов и моделей, pull request и слово «лей».",
   ].join("\n"),
   facts: STUDIO_IDENTITY,
@@ -248,6 +265,7 @@ export const STUDIO_PROJECT: Project = {
     "Инфраструктура, хостинг, IP, адреса vercel, ключи, репозитории, админки, реквизиты, ИНН, платёжные кабинеты и любые промокоды.",
     "Спойлеры «Олоида»: природа артефакта, ритуал, разгадки убийств, скелет, тайная комната. «Олоид» не называть хоррором.",
     "Не писать, что «Олоид» вышел в Steam или Android, и не ставить этим площадкам дату. Вишлист Steam можно назвать: это не релиз и не покупка. Ссылку на Steam в посте студии не ставь.",
+    "«Пупуня»: не писать, что существо просит что-то купить, и не называть игру хоррором. Покупки только косметические и по желанию.",
     "«Тишина»: тайна «той ночи», содержание писем, следующие главы, их цены и даты, Android и iPad. Событие «Первые письма» — только пока оно ещё идёт.",
     "«Коммуналка»: концовки, пасхалка с дальней дверью, тёмная комната, хостинг и IP.",
     "Sic Mundus: любые ссылки, скриншоты, цены, монетизация и сроки релиза. Неутверждённые идеи не писать: общий туман, легенды, тема дня, слои времени.",
@@ -256,21 +274,13 @@ export const STUDIO_PROJECT: Project = {
     "Выдуманные отзывы, выручка, данные игроков и проблемы оплаты.",
   ],
   rubrics: [
-    { id: "how", weight: 1, brief: "Как делаются игры: одно продуктовое или дизайнерское решение из факта этого поста. Не рассказывай, какими инструментами пишется код." },
-    { id: "diary", weight: 1, brief: "Дневник разработки: только история из факта этого поста, от первого лица. Не добавляй дат, цен и эпизодов сверх факта." },
-    { id: "news", weight: 1, brief: "Релиз или новость: что уже вышло или сколько сейчас стоит, строго по факту. Не обещай дат, которых в факте нет." },
+    { id: "how", weight: 1, brief: "Как делаются игры: маленькая история одного решения из факта этого поста. Не рассказывай, какими инструментами пишется код." },
+    { id: "diary", weight: 1, brief: "Дневник разработки: только история из факта этого поста, от первого лица, с самоиронией. Не добавляй дат, цен и эпизодов сверх факта." },
+    { id: "news", weight: 1, brief: "Релиз или новость человеческим языком, не пресс-релизом: что уже вышло или сколько сейчас стоит, строго по факту. Не обещай дат, которых в факте нет." },
     { id: "ask", weight: 1, brief: "Вопрос читателям, на который хочется ответить. Если факт про идеи игр — позови предложить идею. Варианты не перечисляй списком." },
     { id: "thoughts", weight: 1, brief: "Мысль продакта про инди, игры или свою студию. Это мнение. Новых фактов и цифр сверх факта поста не добавляй." },
   ],
 };
-
-const STUDIO_EXTRA =
-  /^(?:тишин\p{L}*|твояк\p{L}*|этожет\p{L}*|бюро|коммуналк\p{L}*|games|sic|mundus|testflight|swiftui|speechkit|neverhood|jackbox|iphone|ipad|store|play|tv|qr|яндекс\p{L}*|марин\p{L}*|илья|ильи|илье|илью|ильёй|дамбо|морозк\p{L}*|нарни\p{L}*|жидк\p{L}*)$/iu;
-
-/** Дополнительные имена студии. Имена «Олоида» проверяет общий список. */
-export function studioProperWord(word: string): boolean {
-  return STUDIO_EXTRA.test(word);
-}
 
 function studioPosts(history: readonly HistoryItem[]): HistoryItem[] {
   return history.filter((item) => item.project === STUDIO_PROJECT_ID);
@@ -340,7 +350,8 @@ export function studioLinkFor(subjectId: string, rubricId: string, publishedCoun
   if (rubricId === "ask") return "https://mazkof.games/";
   const subject = subjectById.get(subjectId);
   if (!subject) return undefined;
-  const useStore = Math.floor(publishedCount / 2) % 2 === 1;
+  // У «Пупуни» нет якоря на странице студии: её ссылка всегда ведёт в App Store.
+  const useStore = subjectId === "pupunya" || Math.floor(publishedCount / 2) % 2 === 1;
   if (useStore && subject.storeUrl) return subject.storeUrl;
   if (subject.anchor) return `https://mazkof.games/#${subject.anchor}`;
   return "https://mazkof.games/";
@@ -408,7 +419,6 @@ export function pickStudioSlot(opts: {
   const steer = [
     `Проект этого поста: ${subject.name}. Другие проекты студии не называй.`,
     `Единственный факт, сверх которого ничего не добавляй: ${fact.text}`,
-    subject.id === "etozhety" ? "Нужна одна мемная отсылка к детективу. Не Жеглов, не Штирлиц и не Пуаро. Это шутка, не связь сервиса с фильмом." : "",
     subject.id === "sic-mundus" ? "Ссылки, цены, сроки релиза и скриншоты не ставь. Адрес прототипа не пиши." : "",
     link ? "Ссылку поставь только ту, что задана отдельной строкой, и больше нигде адрес не повторяй." : "Ссылку и голый адрес не ставь. Вопрос читателю можно.",
   ]
@@ -424,7 +434,6 @@ export function pickStudioSlot(opts: {
     facts: [...STUDIO_IDENTITY, fact.text],
     steer,
     link,
-    needsDetective: subject.id === "etozhety",
     media: shown.media,
     pictureNote: shown.pictureNote,
   };
@@ -443,6 +452,12 @@ function numberTokens(text: string): string[] {
   return text.match(/\d+/g) ?? [];
 }
 
+/** Голос блога — обычный регистр. Абзац или предложение с маленькой русской буквы — старый строчный стиль. */
+function lowercaseStart(text: string): boolean {
+  const plain = text.replace(/https?:\/\/\S+/g, "");
+  return /(?:^|\n)[«"„“]*[а-яё]/u.test(plain) || /(?<=\p{L}{3}[»"“]?[.!?…])[ \t]+[«"„“]*[а-яё]/u.test(plain);
+}
+
 /** Черновик студии: вайбкодинг, утечки, спойлеры, чужие числа и ссылка не из слота. */
 export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" | "factText" | "link">, now: Date): string | null {
   if (VIBE.test(text)) return "вайбкодинг, ИИ-агент, инструмент или «лей» — убери";
@@ -458,6 +473,10 @@ export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" |
   if (slot.subjectId === "sic-mundus" && /выйдет|дата\s+выхода|монетиз|₽|(?<![\p{L}])цен(?:а|у|ы|е)(?![\p{L}])/iu.test(text)) {
     return "у Sic Mundus нет цены и срока релиза";
   }
+  if (slot.subjectId === "pupunya" && /(?<![\p{L}])(?:просит|клянчит|выпрашивает)(?![\p{L}])[^.!?\n]*(?:купи|покуп)/iu.test(text) && !/не\s+(?:просит|клянчит|выпрашивает)/iu.test(text)) {
+    return "Пупуня не просит ничего купить";
+  }
+  if (lowercaseStart(text)) return "предложения и абзацы начинай с заглавной буквы";
   const steamRelease = steamReleaseProblem(text);
   if (steamRelease) return steamRelease;
   const allowed = new Set(numberTokens(slot.factText));
@@ -473,12 +492,6 @@ export function studioProblem(text: string, slot: Pick<StudioSlot, "subjectId" |
     return "в этом посте ссылки нет";
   }
   return null;
-}
-
-export function studioDetectiveHistory(history: readonly HistoryItem[]): HistoryItem[] {
-  return history.map((item) =>
-    item.project === STUDIO_PROJECT_ID && item.studioSubject === "etozhety" ? { ...item, project: "buro" } : item,
-  );
 }
 
 export function studioRubric(id: string): Rubric | undefined {
