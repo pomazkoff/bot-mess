@@ -297,7 +297,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.json({ posted: false, channel: channel.id, project: project.id, rubric: rubricId, rejected: ["раздача кодов App Store закрыта"] });
     }
 
-    // Картинка — украшение: если Threads её не принял, публикуем текст без неё. Видео (трейлер) без файла не публикуем.
+    // Картинка — украшение: если Threads её не принял, публикуем текст без неё. Видео без флага droppable без файла не публикуем.
     // Опрос, если API его не принял, снимается внутри publishPost: пост выходит текстом.
     let used = media;
     let pollDropped = false;

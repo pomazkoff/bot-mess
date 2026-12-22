@@ -51,9 +51,8 @@ const DAY = 24 * 60 * 60 * 1000;
   assert.ok(vk.length >= 5, `vk слишком редко: ${vk}`);
   // Провокация — каждый день в 17:30, как раньше.
   assert.deepEqual(prov, Array.from({ length: 21 }, (_, i) => i));
-  // Трейлер — не чаще раза в 3 суток.
-  for (let i = 1; i < trailer.length; i++) assert.ok(trailer[i] - trailer[i - 1] >= 3, `trailer gap ${trailer}`);
-  assert.ok(trailer.length >= 6, `trailer ${trailer}`);
+  // Трейлер убран 2026-11-30: ни одного поста этой рубрики.
+  assert.equal(trailer.length, 0, `trailer ${trailer}`);
   // Пропущенные утро и 15:00 — обычная ротация.
   const regular = new Set<string>(OLOID_ROTATION_ORDER);
   for (const h of history) {
@@ -65,7 +64,7 @@ const DAY = 24 * 60 * 60 * 1000;
   const failNow = new Date(start + 21 * DAY + 12 * 3600e3);
   const r = pickRubric(oloid, history, failNow, undefined, history, dailyDone, true, secondDone, { lastUsed }, provDone);
   assert.ok(["appstore", "appstore-promo"].includes(r.id), `после сбоя утром: ${r.id}`);
-  console.log(`ok слоты: App Store ${store.join(",")}; VK Play ${vk.join(",")}; трейлер ${trailer.join(",")}`);
+  console.log(`ok слоты: App Store ${store.join(",")}; VK Play ${vk.join(",")}; трейлеров нет`);
 }
 
 // ---------- 2. Факты: очередь по id, ничьи случайно, старая история по следам ----------

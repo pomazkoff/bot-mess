@@ -1,5 +1,5 @@
 // Обычные посты «Олоида»: очередь рубрик, тихий пост, календарь, тон слота, опрос.
-// App Store, VK Play и трейлер сюда не входят.
+// App Store, VK Play и пост недели выхода в Steam сюда не входят.
 
 import { OLOID_DEV_NUMBER_FACTS, OLOID_DEV_NUMBERS_RUBRIC } from "./devFacts.js";
 import { tiredOloidCopyProblem } from "./oloidFacts.js";
@@ -9,14 +9,11 @@ import { OLOID_STEAM_RUBRIC } from "./steam.js";
 
 /**
  * Порядок — тай-брейк, когда рубрику ещё не постили. Первая в списке выходит первой.
- * Дневник, кадр, отзыв и вишлист Steam стоят в той же очереди. Источник на кулдауне или без файла
+ * Дневник, кадр и отзыв стоят в той же очереди. Источник на кулдауне или без файла
  * вынимает рубрику из пула, слот берёт следующую обычную.
- * Steam — одна рубрика из этой очереди, не ежедневный слот и не магазин. На текущем расписании
- * свободных слотов два-три в сутки (утро без App Store, 15:00 без VK Play, 20:00) и девять живых
- * рубрик, поэтому вишлист выходит примерно раз в несколько дней, наравне с закулисьем и отзывом.
- * App Store, VK Play и провокация эту рубрику не берут. Тихим пост Steam не бывает: ему нужна ссылка.
+ * Вишлист Steam убран из очереди 2026-11-30: игра вышла в Steam. Пост о выходе — lib/release.ts.
  */
-export const OLOID_ROTATION_ORDER = ["backstage", "detail", "line", "ask", "petersburg", OLOID_DEV_NUMBERS_RUBRIC, "diary", "frame", "review", OLOID_STEAM_RUBRIC] as const;
+export const OLOID_ROTATION_ORDER = ["backstage", "detail", "line", "ask", "petersburg", OLOID_DEV_NUMBERS_RUBRIC, "diary", "frame", "review"] as const;
 
 export const OLOID_LINE_RUBRIC = "line";
 export const OLOID_ASK_RUBRIC = "ask";
@@ -189,7 +186,7 @@ export function regularPostIsQuiet(publishedRegularCount: number): boolean {
   return publishedRegularCount % OLOID_QUIET_EVERY === OLOID_QUIET_EVERY - 1;
 }
 
-/** Тихий слот обычной очереди. Вишлист Steam всегда со ссылкой, даже если счётчик просит тишину. */
+/** Тихий слот обычной очереди. Старая рубрика steam (вишлист) тихой не была; в очереди её больше нет. */
 export function regularSlotIsQuiet(rubricId: string, publishedRegularCount: number): boolean {
   if (rubricId === OLOID_STEAM_RUBRIC) return false;
   if (!isOloidRotationRubric(rubricId)) return false;
@@ -279,7 +276,7 @@ export function oloidContentSafetyProblem(text: string): string | null {
   return null;
 }
 
-/** Обычные рубрики: те же запреты содержания. Магазины и трейлер сюда не входят. */
+/** Обычные рубрики: те же запреты содержания. Магазины сюда не входят. */
 export function rotationSafetyProblem(text: string, rubricId: string): string | null {
   if (!isOloidRotationRubric(rubricId)) return null;
   return oloidContentSafetyProblem(text);
@@ -355,7 +352,7 @@ export function pickCharacterLine(lastUsed: Readonly<Record<string, string | und
   return pickLeastRecent(OLOID_CHARACTER_LINES, lastUsed);
 }
 
-const STORE_TONE_RUBRICS = new Set(["appstore", "appstore-promo", "vkplay", "trailer"]);
+const STORE_TONE_RUBRICS = new Set(["appstore", "appstore-promo", "vkplay"]);
 
 export type RotationPick = {
   lastUsed?: Record<string, string>;
