@@ -70,7 +70,7 @@ import {
   type TgButton,
 } from "./drafts.js";
 import { createMemoryDraftStore, handleDraftCallback, handleDraftMessage, publishStoredDraft, type DraftStore } from "./draftReview.js";
-import { pickStudioSlot, studioFactIds, studioProblem } from "./studio.js";
+import { pickStudioSlot, studioFactIds, studioLinkFor, studioProblem, studioVoiceProblem, STUDIO_MAX_TEXT } from "./studio.js";
 import {
   EDITORIAL_SKIP_REASON,
   OLOID_DIARY_ENTRIES,
@@ -993,7 +993,7 @@ const studioSlot = pickStudioSlot({ history: [], now: studioNow });
 assert.equal(studioSlot.rubricId, "how");
 assert.equal(studioSlot.subjectId, "oloid");
 assert.equal(studioSlot.factId, "oloid-hand");
-assert.equal(studioSlot.link, "https://mazkof.games/#oloid");
+assert.equal(studioSlot.link, undefined);
 assert.ok(studioSlot.media?.url.endsWith("/media/oloid/03_egor_tashchit_stol.jpg"));
 const studioHistory: HistoryItem[] = [
   {
@@ -1065,26 +1065,48 @@ for (const file of ["tishina/01_pochta.jpg", "tishina/08_kozlyonok.jpg", "kommun
   assert.equal(existsSync(join("public/media", file)), true, file);
 }
 
+// Новый голос блога: обычный регистр. Строчное начало абзаца или предложения — брак.
+assert.ok(studioVoiceProblem("мини-игры я делал не кнопкой."));
+assert.ok(studioVoiceProblem("Стол едет рывками. клик убрали."));
+assert.ok(studioVoiceProblem("Стол едет рывками.\n\nклик убрали."));
+assert.equal(studioVoiceProblem("Жду одобрения... и пью чай на iPhone. «Пока» — тоже ответ."), null);
+// «Пупуня»: в очереди блога, без якоря на странице студии, ссылка — App Store.
+const pupunyaSlot = pickStudioSlot({ history: [], now: studioNow, forcedRubric: "news", forcedTopic: "pupunya" });
+assert.equal(pupunyaSlot.subjectId, "pupunya");
+assert.equal(pupunyaSlot.link, "https://apps.apple.com/app/id6841636498");
+assert.ok(studioProblem("Пупуня выпрашивает у вас покупки.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow));
+assert.equal(studioProblem("Пупуня не просит ничего покупать.", { subjectId: "pupunya", factText: "без цифр", link: undefined }, studioNow), null);
+
+// Ссылка только в новости и в приглашении предложить идею. Длинный текст — брак.
+assert.equal(studioLinkFor("oloid", "how", "oloid-hand", 0), undefined);
+assert.equal(studioLinkFor("oloid", "news", "oloid-price", 0), "https://mazkof.games/#oloid");
+assert.equal(studioLinkFor("oloid", "news", "oloid-price", 1), "https://apps.apple.com/ru/app/id6817809325");
+assert.equal(studioLinkFor("site", "ask", "site-idea", 1), "https://mazkof.games/");
+assert.equal(studioLinkFor("sic-mundus", "diary", "sic-maps", 0), undefined);
+assert.equal(studioVoiceProblem("А".repeat(STUDIO_MAX_TEXT)), null);
+assert.ok(studioVoiceProblem("А".repeat(STUDIO_MAX_TEXT + 1)));
+
 const studioProject = PROJECTS.find((project) => project.id === "studio");
 assert.ok(studioProject);
 const studioHow = studioProject.rubrics.find((rubric) => rubric.id === "how");
 assert.ok(studioHow);
-const studioSampleHow = `мини-игры в «Олоиде» я делал не кнопкой.
+const studioSampleHow = `Чтобы сделать игру, мы ходили на экскурсии по петербургским коммуналкам.
 
-стол едет рывками, если тянуть его рукой. клик убрали.
+Всё ради «Олоида». Люблю, когда работа выгоняет из-за компьютера)`;
+const studioSampleDiary = `Хотели выпустить «Тишину» 11.11.2026, а выпустили 13.11.2026.
 
-https://mazkof.games/#oloid`;
-const studioSampleDiary = `«Тишину» я хотел выпустить 11.11.2026.
+Выпустили сразу, как пришло одобрение)`;
+const studioSampleNews = `«Твояк» — это квиз, где вопросы на большом экране, а отвечают все со своих телефонов.
 
-одобрение пришло — и 13.11.2026 она уже была в магазине.`;
-const studioSampleNews = `«Твояк» я включаю на большом экране.
-
-игроки отвечают с телефонов по коду. близкий ответ засчитает ии. сами они играют бесплатно.
+Подключаетесь по коду, игрокам бесплатно. Мне нравится, что за столом играют сразу все.
 
 https://mazkof.games/#tvoyak`;
 assert.equal(studioProblem(studioSampleHow, studioSlot, studioNow), null);
 assert.equal(studioProblem(studioSampleDiary, studioSecond, studioNow), null);
 assert.equal(studioProblem(studioSampleNews, studioThird, studioNow), null);
+assert.equal(studioVoiceProblem(studioSampleHow), null);
+assert.equal(studioVoiceProblem(studioSampleDiary), null);
+assert.equal(studioVoiceProblem(studioSampleNews), null);
 assert.equal(ruleCheck(studioSampleHow, studioProject, studioNow, studioHow, "pomazkof-how", undefined, false, undefined, studioSlot.link), null);
 assert.equal(ruleCheck(studioSampleDiary, studioProject, studioNow, studioProject.rubrics.find((rubric) => rubric.id === "diary"), "pomazkof-diary"), null);
 assert.equal(studioProblem("тексты пишет нейросеть под компанию.", { subjectId: "etozhety", factText: "Тексты дела пишет нейросеть под компанию.", link: undefined }, studioNow), null);
